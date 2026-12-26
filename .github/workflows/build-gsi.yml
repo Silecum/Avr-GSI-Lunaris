@@ -1,0 +1,181 @@
+name: Build AVR GSI
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Direct URL to base GSI (.img.xz or .img)"
+        required: true
+        type: string
+      release_tag:
+        description: "GitHub Release tag (e.g. lunaris-3.14-20261208)"
+        required: true
+        type: string
+      output_name:
+        description: "Output image base name without extension (optional, auto if empty)"
+        required: false
+        default: ""
+        type: string
+      donor_tag:
+        description: "Release tag holding avr-donor-*.tar.xz"
+        required: false
+        default: "donor-v1"
+        type: string
+      xz_level:
+        description: "xz compression level (6 = smaller, 3 = faster)"
+        required: false
+        default: "6"
+        type: choice
+        options:
+          - "6"
+          - "3"
+      draft:
+        description: "Create release as Draft (review before publishing)"
+        required: false
+        default: true
+        type: boolean
+      prerelease:
+        description: "Mark release as Pre-release"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Free disk space on runner
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/share/swift || true
+          df -h
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends e2fsprogs xz-utils curl openssl
+
+      - name: Download and verify donor pack
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DONOR_TAG: ${{ inputs.donor_tag }}
+        run: |
+          mkdir -p /tmp/donor_dl
+          gh release download "$DONOR_TAG" \
+            --repo "${{ github.repository }}" \
+            --pattern "*.tar.xz" \
+            --dir /tmp/donor_dl
+          DONOR_ARCHIVE="$(find /tmp/donor_dl -maxdepth 1 -name '*.tar.xz' | head -n 1)"
+          test -f "$DONOR_ARCHIVE"
+          ls -lh "$DONOR_ARCHIVE"
+          sha256sum "$DONOR_ARCHIVE"
+          if [ "$DONOR_TAG" = "donor-v1" ]; then
+            echo "7882f45a3a4e460b23c44f5488f11b174aa2f789f5229599584ae0dea1119779  $DONOR_ARCHIVE" | sha256sum -c -
+          fi
+          tar -xJf "$DONOR_ARCHIVE" -C "$GITHUB_WORKSPACE"
+          rm -rf /tmp/donor_dl
+          test -f donor/files82_meta.txt
+          test -f donor/extra_dex/avr_bridge.dex
+          test -f donor/extra_dex/moto_services.dex
+
+      - name: Prepare AVB signing key
+        env:
+          AVB_KEY_PEM: ${{ secrets.AVB_KEY_PEM }}
+        run: |
+          if [ -z "$AVB_KEY_PEM" ]; then
+            echo "::error::Secret AVB_KEY_PEM is empty! Add it in Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          printf '%s\n' "$AVB_KEY_PEM" > /tmp/avb_key.pem
+          chmod 600 /tmp/avb_key.pem
+          openssl rsa -in /tmp/avb_key.pem -check -noout >/dev/null
+          echo "OK: AVB_KEY_PEM validated."
+
+      - name: Download base GSI image
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+          OUTPUT_NAME: ${{ inputs.output_name }}
+        run: |
+          mkdir -p /tmp/base_dl out
+          RAW_NAME="$(basename "${BASE_URL%%\?*}")"
+          case "$RAW_NAME" in
+            *.img.xz|*.img) FILE_NAME="$RAW_NAME" ;;
+            *) FILE_NAME="base.img.xz" ;;
+          esac
+          BASE_FILE="/tmp/base_dl/$FILE_NAME"
+          echo "Downloading $BASE_URL -> $BASE_FILE"
+          curl -fL --retry 3 --retry-delay 5 -o "$BASE_FILE" "$BASE_URL"
+          ls -lh "$BASE_FILE"
+          if [ -n "$OUTPUT_NAME" ]; then
+            STEM="${OUTPUT_NAME%.xz}"
+            STEM="${STEM%.img}"
+          else
+            STEM="${FILE_NAME%.xz}"
+            STEM="${STEM%.img}-avr"
+          fi
+          echo "BASE_FILE=$BASE_FILE" >> "$GITHUB_ENV"
+          echo "OUT_IMG=$GITHUB_WORKSPACE/out/${STEM}.img" >> "$GITHUB_ENV"
+
+      - name: Build patched GSI
+        run: |
+          export PATH="/usr/sbin:/sbin:$PATH"
+          AVB_KEY=/tmp/avb_key.pem ./tools/build_gsi.sh "$BASE_FILE" "$OUT_IMG"
+          rm -rf /tmp/base_dl
+          df -h
+
+      - name: Compress output image & verify 2 GiB GitHub limit
+        env:
+          XZ_LEVEL: ${{ inputs.xz_level }}
+        run: |
+          xz -T0 "-${XZ_LEVEL}" -v "$OUT_IMG"
+          OUT_XZ="${OUT_IMG}.xz"
+          SIZE_BYTES="$(stat -c %s "$OUT_XZ")"
+          LIMIT_BYTES=2147483648
+          ls -lh "$OUT_XZ"
+          echo "Compressed size: $SIZE_BYTES bytes (limit: $LIMIT_BYTES bytes)"
+          if [ "$SIZE_BYTES" -ge "$LIMIT_BYTES" ]; then
+            echo "::error::Compressed image exceeds GitHub Releases 2 GiB single-file limit!"
+            exit 1
+          fi
+          (cd "$(dirname "$OUT_XZ")" && sha256sum "$(basename "$OUT_XZ")" > "$(basename "$OUT_XZ").sha256")
+          cat "${OUT_XZ}.sha256"
+          echo "OUT_XZ=$OUT_XZ" >> "$GITHUB_ENV"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          BASE_URL: ${{ inputs.base_url }}
+        run: |
+          FLAGS=()
+          if [ "${{ inputs.draft }}" = "true" ]; then FLAGS+=(--draft); fi
+          if [ "${{ inputs.prerelease }}" = "true" ]; then FLAGS+=(--prerelease); fi
+          NOTES="$(cat <<NOTE_EOF
+Automated AVR GSI build.
+
+- **Base image:** ${BASE_URL}
+- **Donor pack:** \`${{ inputs.donor_tag }}\`
+- **SHA-256:**
+\`\`\`
+$(cat "${OUT_XZ}.sha256")
+\`\`\`
+NOTE_EOF
+)"
+          gh release create "$RELEASE_TAG" \
+            "$OUT_XZ" "${OUT_XZ}.sha256" \
+            --repo "${{ github.repository }}" \
+            --title "$RELEASE_TAG" \
+            --notes "$NOTES" \
+            "${FLAGS[@]}"
+
+      - name: Cleanup sensitive files
+        if: always()
+        run: |
+          rm -f /tmp/avb_key.pem
+          rm -rf /tmp/base_dl /tmp/donor_dl "$GITHUB_WORKSPACE/work"

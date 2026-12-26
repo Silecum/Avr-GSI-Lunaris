@@ -1,0 +1,6 @@
+# custom (avr): disable devfix_smsreg forced vendor.imsdaemon restart at boot_completed.
+# Early devfix_smsver already sets SMS version before first IMS registration;
+# forcing ctl.restart vendor.imsdaemon tears down active native Qualcomm IWLAN
+# (VoWiFi) tunnels. Re-enable if a carrier fails to receive SMS:
+#   adb shell su -c 'setprop persist.sys.devfix_smsreg.disable false' && adb reboot
+persist.sys.devfix_smsreg.disable=true

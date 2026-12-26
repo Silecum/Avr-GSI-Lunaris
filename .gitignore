@@ -1,0 +1,14 @@
+# Private signing keys — NEVER commit
+*.pem
+*.pk8
+*.jks
+*.keystore
+
+# Large build/donor directories
+base/
+donor/
+out/
+work/
+*.img
+*.img.xz
+*.tar.xz
