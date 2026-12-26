@@ -26,9 +26,7 @@ on:
         required: false
         default: "6"
         type: choice
-        options:
-          - "6"
-          - "3"
+        options: ["6", "3"]
       draft:
         description: "Create release as Draft (review before publishing)"
         required: false
@@ -152,21 +150,15 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ inputs.release_tag }}
           BASE_URL: ${{ inputs.base_url }}
+          DONOR_TAG: ${{ inputs.donor_tag }}
+          IS_DRAFT: ${{ inputs.draft }}
+          IS_PRERELEASE: ${{ inputs.prerelease }}
         run: |
           FLAGS=()
-          if [ "${{ inputs.draft }}" = "true" ]; then FLAGS+=(--draft); fi
-          if [ "${{ inputs.prerelease }}" = "true" ]; then FLAGS+=(--prerelease); fi
-          NOTES="$(cat <<NOTE_EOF
-Automated AVR GSI build.
-
-- **Base image:** ${BASE_URL}
-- **Donor pack:** \`${{ inputs.donor_tag }}\`
-- **SHA-256:**
-\`\`\`
-$(cat "${OUT_XZ}.sha256")
-\`\`\`
-NOTE_EOF
-)"
+          if [ "$IS_DRAFT" = "true" ]; then FLAGS+=(--draft); fi
+          if [ "$IS_PRERELEASE" = "true" ]; then FLAGS+=(--prerelease); fi
+          SHA_LINE="$(cat "${OUT_XZ}.sha256")"
+          NOTES="$(printf 'Automated AVR GSI build.\n\n- **Base image:** %s\n- **Donor pack:** `%s`\n- **SHA-256:**\n```\n%s\n```\n' "$BASE_URL" "$DONOR_TAG" "$SHA_LINE")"
           gh release create "$RELEASE_TAG" \
             "$OUT_XZ" "${OUT_XZ}.sha256" \
             --repo "${{ github.repository }}" \
