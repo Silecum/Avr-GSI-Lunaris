@@ -11,7 +11,6 @@ This repository is a Lunaris-only fork built on top of **Rakkashin's** [`Gsi-Go-
 | Base ROM (Lunaris-AOSP GSI) | Doze-off | https://github.com/Doze-off/Lunaris-AOSP_gsi |
 | Upstream `avr` patch set | Rakkashin | https://github.com/Goubata/Gsi-Go-AVR |
 
-Please report issues with the base ROM to **Doze-off**, upstream `avr` patch issues to **Rakkashin**, and fork-specific issues (VoWiFi, Wi-Fi 6E / WPA3 hotspot, SMS/IMS changes) here.
 
 ## Download
 
