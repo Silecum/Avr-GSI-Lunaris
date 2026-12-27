@@ -16,7 +16,7 @@ This repository is a Lunaris-only fork built on top of **Rakkashin's** [`Gsi-Go-
 
 Get the latest release from [Releases](../../releases):
 
-- `lunaris-a16-gsi-gapps-avr.img.xz` — patched Lunaris-AOSP GSI image (xz compressed)
+- `<rom>.img.xz` — patched Lunaris-AOSP GSI image (xz compressed)
 - `checksums.txt` — SHA-256 of the compressed and decompressed images
 
 ## Flashing
