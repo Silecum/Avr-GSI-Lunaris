@@ -2,7 +2,7 @@
 
 Every change made to the images distributed here (GSI for the Lenovo Legion Y70 2026 / `avr`), file by file.
 
-This fork builds on the upstream `avr` GSI patch set by **Rakkashin**, applied on top of Doze-off's base GSI (crDroid / Lunaris / EvolutionX / Infinity-X). All upstream work is credited in Section 1; changes introduced by this fork are listed separately in Section 2.
+This fork builds on the upstream `avr` GSI patch set by **Rakkashin**, applied on top of Doze-off's base GSI (Lunaris). All upstream work is credited in Section 1; changes introduced by this fork are listed separately in Section 2.
 
 [1. Upstream Modifications (Rakkashin)](#1-upstream-modifications-rakkashin) | [2. Fork Modifications](#2-fork-modifications) | [3. Appendix: Appended Content](#3-appendix-appended-content)
 
