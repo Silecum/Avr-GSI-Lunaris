@@ -46,7 +46,7 @@ fastboot flash system <rom>.img
 - OLED burn-in protection: the whole status bar, the navigation bar, and the lock screen move a few pixels over time (plus the Android standard AOD / lock screen shift)
 - **AVR repair tool** (app list): shows whether every fix is running and repairs common issues (game features stopped by the start guard, display settings left off), no root
 
-See each release note for release-specific changes, and [MODIFICATIONS.md](MODIFICATIONS.md) for every file and patch applied to the image.
+See each release note for release-specific changes, and [Modifications.md](Modifications.md) for every file and patch applied to the image.
 
 > **Note on the LTPO display (1 Hz):** the GSI ROM reports the panel's 1 Hz mode as 120 Hz, but the panel actually runs at 1 Hz, so there is no problem. Even if the refresh rate overlay shows 120 while idle, the display is still running at 1 Hz.
 
