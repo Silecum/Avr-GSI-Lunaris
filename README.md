@@ -32,7 +32,7 @@ fastboot flash system <rom>.img
 ## What is fixed / added (highlights)
 
 ### Fork additions
-- **Native Qualcomm VoWiFi (IWLAN / CNE):** vendor `vendor.qti.iwlan` bindings via RRO, hidden API whitelist for `com.qualcomm.qti.cne` / `vendor.qti.iwlan`, and vendor-scoped signature permissions for `com.qualcomm.qti.cne`
+- **Native Qualcomm VoWiFi (IWLAN / CNE):** vendor `vendor.qti.iwlan` bindings via RRO, hidden API whitelist for `com.qualcomm.qti.cne` / `vendor.qti.iwlan`, Doze power-save / background data whitelist for `vendor.qti.iwlan` / `com.qualcomm.qti.cne` / `org.codeaurora.ims` (prevents overnight Deep Doze VoWiFi drops), and vendor-scoped signature permissions for `com.qualcomm.qti.cne`
 - **Wi-Fi 6E (6 GHz) & WPA3 hotspot:** WPA3-Personal (SAE) SoftAP and 6 GHz support enabled via RRO
 - **VoWiFi-safe IMS SMS fix:** upstream `devfix_smsreg` forced `vendor.imsdaemon` restart is disabled by default so active VoWiFi tunnels are not torn down after boot (`devfix_smsver` and ATEL SMS receive remain active)
 
