@@ -200,11 +200,12 @@ The apps, jars, libraries, and configuration files listed above are taken from t
 
 ## 2. Fork Modifications
 
-Changes added on top of Rakkashin's patch set in this fork: **3 added files**, **1 additional smali hook** in `services.jar` (14 hooks total), and **1 appended property** in `product/etc/build.prop` (86 verified files in total including `services.jar`). No extra SELinux rules or root privileges are required.
+Changes added on top of Rakkashin's patch set in this fork: **4 added files**, **1 additional smali hook** in `services.jar` (14 hooks total), and **1 appended property** in `product/etc/build.prop` (87 verified files in total including `services.jar`). No extra SELinux rules or root privileges are required.
 
-### 2.1 Added Files (3 files)
+### 2.1 Added Files (4 files)
 - `/system/product/overlay/AvrIwlanOverlay.apk`
 - `/system/product/etc/sysconfig/hiddenapi-whitelist-qtidataservices.xml`
+- `/system/product/etc/sysconfig/powersave-whitelist-qtidataservices.xml`
 - `/system/product/overlay/AvrWifiHotspotOverlay.apk`
 
 ### 2.2 Changes to Existing Files
@@ -227,6 +228,7 @@ Changes added on top of Rakkashin's patch set in this fork: **3 added files**, *
   - `config_wlan_network_service_package` = `vendor.qti.iwlan`
   - `config_qualified_networks_service_package` = `vendor.qti.iwlan`
 - **`hiddenapi-whitelist-qtidataservices.xml`**: grants non-SDK (hidden API) access to `com.qualcomm.qti.cne` and `vendor.qti.iwlan`, required by the vendor Qualcomm IWLAN/CNE stack on Android 16 GSI.
+- **`powersave-whitelist-qtidataservices.xml`**: adds `vendor.qti.iwlan`, `com.qualcomm.qti.cne`, and `org.codeaurora.ims` to the Doze power-save (`allow-in-power-save`) and background data (`allow-in-data-usage-save`) whitelists so Deep Doze does not block IMS/IWLAN reconnection after tunnel rekey drops.
 - **`AppIdPermissionPolicy.shouldGrantPermissionBySignature` hook**: grants the 6 vendor CNE signature permissions listed in [Section 2.2](#22-changes-to-existing-files) so `com.qualcomm.qti.cne` can manage restricted networks and NAT-T keepalive offload for VoWiFi.
 
 #### Wi-Fi 6E (6 GHz) & WPA3 Hotspot
@@ -437,5 +439,18 @@ persist.sys.devfix_smsreg.disable=true
 <config>
     <hidden-api-whitelisted-app package="com.qualcomm.qti.cne" />
     <hidden-api-whitelisted-app package="vendor.qti.iwlan" />
+</config>
+```
+
+### `/system/product/etc/sysconfig/powersave-whitelist-qtidataservices.xml` *(fork)*
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<config>
+    <allow-in-power-save package="vendor.qti.iwlan" />
+    <allow-in-data-usage-save package="vendor.qti.iwlan" />
+    <allow-in-power-save package="com.qualcomm.qti.cne" />
+    <allow-in-data-usage-save package="com.qualcomm.qti.cne" />
+    <allow-in-power-save package="org.codeaurora.ims" />
+    <allow-in-data-usage-save package="org.codeaurora.ims" />
 </config>
 ```
