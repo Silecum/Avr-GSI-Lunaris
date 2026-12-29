@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<config>
+    <allow-in-power-save package="vendor.qti.iwlan" />
+    <allow-in-data-usage-save package="vendor.qti.iwlan" />
+    <allow-in-power-save package="com.qualcomm.qti.cne" />
+    <allow-in-data-usage-save package="com.qualcomm.qti.cne" />
+    <allow-in-power-save package="org.codeaurora.ims" />
+    <allow-in-data-usage-save package="org.codeaurora.ims" />
+</config>

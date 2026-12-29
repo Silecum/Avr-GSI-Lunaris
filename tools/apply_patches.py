@@ -137,6 +137,11 @@ assert os.path.isfile(hiddenapi_src), f"Missing {hiddenapi_src}"
 install_file(hiddenapi_src, "system/product/etc/sysconfig/hiddenapi-whitelist-qtidataservices.xml", 0o644, 0, 0, "u:object_r:system_file:s0")
 print("OK: Installed hiddenapi-whitelist-qtidataservices.xml")
 
+powersave_src = os.path.join(ROOT, "custom/system/product/etc/sysconfig/powersave-whitelist-qtidataservices.xml")
+assert os.path.isfile(powersave_src), f"Missing {powersave_src}"
+install_file(powersave_src, "system/product/etc/sysconfig/powersave-whitelist-qtidataservices.xml", 0o644, 0, 0, "u:object_r:system_file:s0")
+print("OK: Installed powersave-whitelist-qtidataservices.xml")
+
 # 6. Append # devfix: block to system/product/etc/build.prop
 donor_bp = os.path.join(ROOT, "donor/patches/product_build.prop.append")
 assert os.path.isfile(donor_bp), f"Missing {donor_bp}"
@@ -220,6 +225,7 @@ for mode, uid, gid, ctx, rel_path in meta_entries + [
     (0o644, 0, 0, "u:object_r:system_file:s0", "system/product/overlay/AvrWifiHotspotOverlay.apk"),
     (0o644, 0, 0, "u:object_r:system_file:s0", "system/product/overlay/AvrIwlanOverlay.apk"),
     (0o644, 0, 0, "u:object_r:system_file:s0", "system/product/etc/sysconfig/hiddenapi-whitelist-qtidataservices.xml"),
+    (0o644, 0, 0, "u:object_r:system_file:s0", "system/product/etc/sysconfig/powersave-whitelist-qtidataservices.xml"),
 ]:
     full = os.path.join(MNT, rel_path)
     st = os.stat(full)
