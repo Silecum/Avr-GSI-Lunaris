@@ -2,7 +2,6 @@
 
 Android 16 **Lunaris-AOSP** GSI images patched for the **Lenovo Legion Y70 2026** (Motorola codename **avr**), with stock CN game features (Game Assistant, MAXE, Motorola performance / throttling services from `W3WWL36.65-48-7`) and additional connectivity fixes.
 
-This repository is a Lunaris-only fork built on top of **Rakkashin's** [`Gsi-Go-AVR`](https://github.com/Goubata/Gsi-Go-AVR) patch set and **Doze-off's** base Lunaris-AOSP GSI.
 
 ## Base GSI & Credits
 
@@ -24,7 +23,7 @@ Get the latest release from [Releases](../../releases):
 Flash from `fastbootd`:
 
 ```sh
-xz -d lunaris-a16-gsi-gapps-avr.img.xz
+xz -d <rom>.img.xz
 fastboot reboot fastboot
 fastboot flash system <rom>.img
 ```
