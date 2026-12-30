@@ -118,6 +118,7 @@ jobs:
             STEM="${STEM%.img}-avr"
           fi
           echo "BASE_FILE=$BASE_FILE" >> "$GITHUB_ENV"
+          echo "BASE_FILE_NAME=$FILE_NAME" >> "$GITHUB_ENV"
           echo "OUT_IMG=$GITHUB_WORKSPACE/out/${STEM}.img" >> "$GITHUB_ENV"
 
       - name: Build patched GSI
@@ -131,6 +132,10 @@ jobs:
         env:
           XZ_LEVEL: ${{ inputs.xz_level }}
         run: |
+          OUT_DIR="$(dirname "$OUT_IMG")"
+          IMG_NAME="$(basename "$OUT_IMG")"
+          XZ_NAME="${IMG_NAME}.xz"
+          IMG_SHA="$(cd "$OUT_DIR" && sha256sum "$IMG_NAME")"
           xz -T0 "-${XZ_LEVEL}" -v "$OUT_IMG"
           OUT_XZ="${OUT_IMG}.xz"
           SIZE_BYTES="$(stat -c %s "$OUT_XZ")"
@@ -141,33 +146,40 @@ jobs:
             echo "::error::Compressed image exceeds GitHub Releases 2 GiB single-file limit!"
             exit 1
           fi
-          (cd "$(dirname "$OUT_XZ")" && sha256sum "$(basename "$OUT_XZ")" > "$(basename "$OUT_XZ").sha256")
-          cat "${OUT_XZ}.sha256"
+          XZ_SHA="$(cd "$OUT_DIR" && sha256sum "$XZ_NAME")"
+          CHECKSUMS_FILE="${OUT_DIR}/checksums.txt"
+          printf '%s\n%s\n' "$XZ_SHA" "$IMG_SHA" > "$CHECKSUMS_FILE"
+          cat "$CHECKSUMS_FILE"
           echo "OUT_XZ=$OUT_XZ" >> "$GITHUB_ENV"
+          echo "CHECKSUMS_FILE=$CHECKSUMS_FILE" >> "$GITHUB_ENV"
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ inputs.release_tag }}
           BASE_URL: ${{ inputs.base_url }}
-          DONOR_TAG: ${{ inputs.donor_tag }}
           IS_DRAFT: ${{ inputs.draft }}
           IS_PRERELEASE: ${{ inputs.prerelease }}
         run: |
           FLAGS=()
           if [ "$IS_DRAFT" = "true" ]; then FLAGS+=(--draft); fi
           if [ "$IS_PRERELEASE" = "true" ]; then FLAGS+=(--prerelease); fi
-          SHA_LINE="$(cat "${OUT_XZ}.sha256")"
-          NOTES="$(printf 'Automated AVR GSI build.\n\n- **Base image:** %s\n- **Donor pack:** `%s`\n- **SHA-256:**\n```\n%s\n```\n' "$BASE_URL" "$DONOR_TAG" "$SHA_LINE")"
+
+          BASE_PAGE_URL="$(printf '%s' "${BASE_URL%%\?*}" | sed -E 's|/releases/download/([^/]+)/.*$|/releases/tag/\1|')"
+          printf '## Changes\n\n- <!-- Describe changes before publishing -->\n- Base GSI: `%s` (%s)\n' \
+            "$BASE_FILE_NAME" "$BASE_PAGE_URL" > /tmp/release_notes.md
+
+          cat /tmp/release_notes.md
           gh release create "$RELEASE_TAG" \
-            "$OUT_XZ" "${OUT_XZ}.sha256" \
-            --repo "${{ github.repository }}" \
+            "$OUT_XZ" "$CHECKSUMS_FILE" \
+            --repo "$REPO" \
             --title "$RELEASE_TAG" \
-            --notes "$NOTES" \
+            --notes-file /tmp/release_notes.md \
             "${FLAGS[@]}"
 
       - name: Cleanup sensitive files
         if: always()
         run: |
-          rm -f /tmp/avb_key.pem
+          rm -f /tmp/avb_key.pem /tmp/release_notes.md
           rm -rf /tmp/base_dl /tmp/donor_dl "$GITHUB_WORKSPACE/work"
